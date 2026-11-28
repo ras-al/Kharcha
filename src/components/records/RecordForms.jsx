@@ -86,13 +86,18 @@ export function FeeForm({ initial, defaultYear = 1, onSave, onCancel, onDelete }
   );
 }
 
-export function HostelForm({ stays, onSave, onCancel }) {
+/**
+ * Add or edit a hostel payment. `initial` with an id edits that record;
+ * without an id it presets the hostel and kind for a new one.
+ */
+export function HostelForm({ stays, initial = null, onSave, onCancel, onDelete }) {
+  const isEdit = Boolean(initial?.id);
   const nextStay = stays.length ? stays[stays.length - 1].stay : 1;
-  const [stay, setStay] = useState(nextStay);
-  const [kind, setKind] = useState('monthly');
-  const [month, setMonth] = useState(toInputDate(new Date()).slice(0, 7));
-  const [amount, setAmount] = useState('');
-  const [refundable, setRefundable] = useState(true);
+  const [stay, setStay] = useState(initial?.stay ?? nextStay);
+  const [kind, setKind] = useState(initial?.kind ?? 'monthly');
+  const [month, setMonth] = useState(initial?.month ?? toInputDate(new Date()).slice(0, 7));
+  const [amount, setAmount] = useState(initial?.amount != null ? String(initial.amount) : '');
+  const [refundable, setRefundable] = useState(initial?.refundable ?? true);
   const [error, setError] = useState(null);
 
   const submit = (e) => {
@@ -102,16 +107,20 @@ export function HostelForm({ stays, onSave, onCancel }) {
     if (err) return;
     const s = Number(stay);
     const id = kind === 'monthly' ? `stay${s}-${month}` : `stay${s}-${kind}`;
+    if (kind === 'monthly' && !/^\d{4}-\d{2}$/.test(month)) {
+      setError('Pick a month.');
+      return;
+    }
     onSave({
-      stay: s, label: `Hostel ${s}`, kind, month: kind === 'monthly' ? month : null, amount: Number(amount),
+      stay: s, label: initial?.label || `Hostel ${s}`, kind, month: kind === 'monthly' ? month : null, amount: Number(amount),
       ...(kind === 'deposit' ? { refundable } : {}),
-    }, id);
+    }, id, initial?.id);
   };
 
   return (
     <form onSubmit={submit} noValidate className="space-y-4">
       <Field id="h-stay" label="Hostel">
-        <select id="h-stay" className="field" value={stay} onChange={(e) => setStay(e.target.value)}>
+        <select id="h-stay" className="field" value={stay} onChange={(e) => setStay(e.target.value)} disabled={isEdit}>
           {[...new Set([...stays.map((s) => s.stay), nextStay + 1])].map((n) => (
             <option key={n} value={n}>{stays.find((s) => s.stay === n)?.label || `Hostel ${n} (new)`}</option>
           ))}
@@ -121,7 +130,7 @@ export function HostelForm({ stays, onSave, onCancel }) {
         <legend className="field-label">Kind</legend>
         <div role="radiogroup" className="flex gap-2 flex-wrap">
           {[['monthly', 'Monthly fee'], ['advance', 'Advance'], ['deposit', 'Deposit']].map(([id, label]) => (
-            <button key={id} type="button" role="radio" aria-checked={kind === id} className="chip pl-4" onClick={() => setKind(id)}>{label}</button>
+            <button key={id} type="button" role="radio" aria-checked={kind === id} className="chip pl-4 disabled:opacity-40" disabled={isEdit && kind !== id} onClick={() => setKind(id)}>{label}</button>
           ))}
         </div>
       </fieldset>
@@ -139,8 +148,11 @@ export function HostelForm({ stays, onSave, onCancel }) {
           Refundable when I leave
         </label>
       )}
-      <p className="text-sm text-muted">Saving a month that already exists replaces its amount.</p>
-      <Actions onCancel={onCancel} label="Save" />
+      {!isEdit && <p className="text-sm text-muted">Saving a month that already exists replaces its amount.</p>}
+      <Actions onCancel={onCancel} label={isEdit ? 'Save changes' : 'Save'} />
+      {isEdit && onDelete && (
+        <button type="button" className="btn-ghost w-full text-expense" onClick={() => onDelete(initial)}>Delete this payment</button>
+      )}
     </form>
   );
 }

@@ -49,10 +49,10 @@ export default function FeeYear({ year, onToggle, onDelete, onAdd, onEdit, compa
         ))}
         {!compact && year.items.map((f) => (
           <li key={f.id} className="flex items-center gap-3 py-2.5">
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold truncate">{f.description}</p>
-              {f.section && <p className="text-xs text-muted font-semibold">{f.section}</p>}
-            </div>
+            <button type="button" className="flex-1 min-w-0 text-left rounded-badge hover:underline underline-offset-2" onClick={() => onEdit?.(f)} aria-label={`Edit ${f.description}`}>
+              <span className="block font-semibold truncate">{f.description}</span>
+              {f.section && <span className="block text-xs text-muted font-semibold">{f.section}</span>}
+            </button>
             <span className="num font-bold">{formatINR(f.amount)}</span>
             <button
               type="button"

@@ -24,7 +24,7 @@ function Stat({ label, value, sub }) {
 export default function FeesDesktop() {
   const r = useRecordEditor();
   const [tab, setTab] = useState('college');
-  const addFor = { college: () => r.openFee(1), hostel: r.openHostel, scholarships: r.openScholarship }[tab];
+  const addFor = { college: () => r.openFee(1), hostel: () => r.openHostel(), scholarships: r.openScholarship }[tab];
   const addLabel = { college: 'Add fee', hostel: 'Add hostel payment', scholarships: 'Add scholarship' }[tab];
 
   return (
@@ -60,12 +60,12 @@ export default function FeesDesktop() {
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
           {tab === 'college' && (
             <div className="grid grid-cols-2 gap-6 items-start">
-              {r.fees.years.map((y) => <FeeYear key={y.year} year={y} onToggle={r.fees.toggleStatus} onDelete={r.fees.remove} onAdd={r.openFee} />)}
+              {r.fees.years.map((y) => <FeeYear key={y.year} year={y} onToggle={r.fees.toggleStatus} onDelete={r.fees.remove} onAdd={r.openFee} onEdit={(f) => r.openFee(f.academicYear, f)} />)}
             </div>
           )}
           {tab === 'hostel' && (
             <div className="grid grid-cols-2 gap-6 items-start">
-              {r.hostel.stays.length ? [...r.hostel.stays].reverse().map((s) => <HostelStay key={s.stay} stay={s} />) : <p className="text-muted">No hostel payments yet.</p>}
+              {r.hostel.stays.length ? [...r.hostel.stays].reverse().map((s) => <HostelStay key={s.stay} stay={s} onEdit={r.openHostel} />) : <p className="text-muted">No hostel payments yet.</p>}
             </div>
           )}
           {tab === 'scholarships' && (
@@ -92,9 +92,9 @@ export default function FeesDesktop() {
         </div>
       )}
 
-      <Dialog open={Boolean(r.form)} onClose={r.close} title={r.form?.kind === 'fee' ? 'College fee' : r.form?.kind === 'hostel' ? 'Hostel payment' : 'Scholarship'}>
-        {r.form?.kind === 'fee' && <FeeForm defaultYear={r.form.year} initial={r.form.initial} onSave={r.saveFee} onCancel={r.close} />}
-        {r.form?.kind === 'hostel' && <HostelForm stays={r.hostel.stays} onSave={r.saveHostel} onCancel={r.close} />}
+      <Dialog open={Boolean(r.form)} onClose={r.close} title={r.form?.kind === 'fee' ? 'College fee' : r.form?.kind === 'hostel' ? (r.form.initial?.id ? 'Edit hostel payment' : 'Hostel payment') : 'Scholarship'}>
+        {r.form?.kind === 'fee' && <FeeForm key={r.form.initial?.id || 'new'} defaultYear={r.form.year} initial={r.form.initial} onSave={r.saveFee} onCancel={r.close} onDelete={r.deleteFee} />}
+        {r.form?.kind === 'hostel' && <HostelForm key={r.form.initial?.id || r.form.initial?.kind || 'new'} stays={r.hostel.stays} initial={r.form.initial} onSave={r.saveHostel} onCancel={r.close} onDelete={r.deleteHostel} />}
         {r.form?.kind === 'scholarship' && <ScholarshipForm onSave={r.saveScholarship} onCancel={r.close} />}
       </Dialog>
     </div>

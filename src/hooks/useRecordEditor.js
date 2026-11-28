@@ -16,7 +16,7 @@ export function useRecordEditor() {
 
   const close = useCallback(() => setForm(null), []);
   const openFee = useCallback((year = 1, initial = null) => setForm({ kind: 'fee', year, initial }), []);
-  const openHostel = useCallback(() => setForm({ kind: 'hostel' }), []);
+  const openHostel = useCallback((initial = null) => setForm({ kind: 'hostel', initial }), []);
   const openScholarship = useCallback(() => setForm({ kind: 'scholarship' }), []);
 
   const saveFee = useCallback((data) => {
@@ -25,8 +25,10 @@ export function useRecordEditor() {
     close();
   }, [fees, form, toast, close]);
 
-  const saveHostel = useCallback((data, id) => {
+  const saveHostel = useCallback((data, id, previousId) => {
     hostel.save(data, id);
+    // Moving a monthly fee to another month changes its id, so drop the old record.
+    if (previousId && previousId !== id) hostel.remove(previousId);
     toast(`${data.label} ${data.kind === 'monthly' ? data.month : data.kind} saved`);
     close();
   }, [hostel, toast, close]);
@@ -36,6 +38,14 @@ export function useRecordEditor() {
     toast(`${data.name} ${formatINR(data.amount)} added`);
     close();
   }, [scholarships, toast, close]);
+
+  const deleteHostel = useCallback((h) => {
+    hostel.remove(h.id);
+    close();
+    const { id, ...rest } = h;
+    const what = h.kind === 'monthly' ? `${h.label} ${h.month}` : `${h.label} ${h.kind}`;
+    toast(`Deleted ${what}`, { action: { label: 'Undo', onClick: () => hostel.save(rest, id) } });
+  }, [hostel, toast, close]);
 
   const deleteFee = useCallback((f) => {
     fees.remove(f.id);
@@ -56,7 +66,7 @@ export function useRecordEditor() {
 
   return {
     fees, hostel, scholarships, form, close, openFee, openHostel, openScholarship,
-    saveFee, saveHostel, saveScholarship, deleteFee, deleteScholarship, loading, error, empty,
+    saveFee, saveHostel, saveScholarship, deleteFee, deleteHostel, deleteScholarship, loading, error, empty,
   };
 }
 

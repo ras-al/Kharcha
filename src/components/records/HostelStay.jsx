@@ -15,22 +15,29 @@ export default function HostelStay({ stay, onEdit }) {
         <span className="whitespace-nowrap num">avg {formatINR(stay.average, { whole: true })}/mo</span>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 mt-4">
-        <div className="rounded-tile bg-sunk p-3">
-          <dt className="text-xs font-bold text-muted">Deposit</dt>
-          <dd className="num font-extrabold text-lg">{stay.deposit ? formatINR(stay.deposit.amount) : 'None'}</dd>
-          {stay.deposit?.refundable && <dd className="text-xs font-semibold text-income">Refundable</dd>}
-        </div>
-        <div className="rounded-tile bg-sunk p-3">
-          <dt className="text-xs font-bold text-muted">Advance</dt>
-          <dd className="num font-extrabold text-lg">{stay.advance ? formatINR(stay.advance.amount) : 'None'}</dd>
-        </div>
-      </dl>
+      <div className="grid grid-cols-2 gap-3 mt-4">
+        <OneOffTile
+          label="Deposit"
+          entry={stay.deposit}
+          note={stay.deposit?.refundable ? 'Refundable' : null}
+          onClick={() => onEdit?.(stay.deposit || { stay: stay.stay, label: stay.label, kind: 'deposit' })}
+        />
+        <OneOffTile
+          label="Advance"
+          entry={stay.advance}
+          onClick={() => onEdit?.(stay.advance || { stay: stay.stay, label: stay.label, kind: 'advance' })}
+        />
+      </div>
 
       <ul className="mt-4 space-y-1.5" aria-label={`${stay.label} monthly fees`}>
         {stay.months.map((m) => (
           <li key={m.id}>
-            <button type="button" className="w-full flex items-center gap-3 rounded-badge px-1 py-1 hover:bg-sunk text-left" onClick={() => onEdit?.(m)}>
+            <button
+              type="button"
+              className="w-full flex items-center gap-3 rounded-badge px-1.5 min-h-[40px] hover:bg-sunk active:bg-sunk text-left"
+              onClick={() => onEdit?.(m)}
+              aria-label={`Edit ${monthLabel(m.month, 'MMMM yyyy')} fee, ${formatINR(m.amount)}`}
+            >
               <span className="w-14 shrink-0 text-sm font-semibold text-muted">{monthLabel(m.month, 'MMM yy')}</span>
               <span className="flex-1 h-2.5 rounded-[3px] bg-sunk overflow-hidden" aria-hidden="true">
                 <span className="block h-full rounded-[3px] bg-accent" style={{ width: `${(m.amount / max) * 100}%` }} />
@@ -40,7 +47,23 @@ export default function HostelStay({ stay, onEdit }) {
           </li>
         ))}
       </ul>
-      <p className="text-xs text-muted mt-3">Each month is the fee for that month. In the old workbook it was usually paid at the end of the following month.</p>
+      <p className="text-xs text-muted mt-3">Tap a month, the deposit or the advance to change it. Each month is the fee for that month. In the old workbook it was usually paid at the end of the following month.</p>
     </section>
+  );
+}
+
+/** Deposit or advance tile. Tapping edits it, or adds one when there is none. */
+function OneOffTile({ label, entry, note, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rounded-tile bg-sunk p-3 text-left hover:bg-line transition-colors duration-150"
+      aria-label={entry ? `Edit ${label.toLowerCase()}, ${formatINR(entry.amount)}` : `Add ${label.toLowerCase()}`}
+    >
+      <span className="block text-xs font-bold text-muted">{label}</span>
+      <span className={`block num font-extrabold text-lg ${entry ? '' : 'text-muted'}`}>{entry ? formatINR(entry.amount) : 'Add'}</span>
+      {note && <span className="block text-xs font-semibold text-income">{note}</span>}
+    </button>
   );
 }

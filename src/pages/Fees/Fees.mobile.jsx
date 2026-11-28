@@ -15,7 +15,7 @@ import MobileHeader from '../../components/MobileHeader';
 export default function FeesMobile() {
   const r = useRecordEditor();
   const [tab, setTab] = useState('college');
-  const addFor = { college: () => r.openFee(1), hostel: r.openHostel, scholarships: r.openScholarship }[tab];
+  const addFor = { college: () => r.openFee(1), hostel: () => r.openHostel(), scholarships: r.openScholarship }[tab];
 
   return (
     <div className="space-y-4">
@@ -52,7 +52,7 @@ export default function FeesMobile() {
                 <p className="num text-[34px] font-extrabold">{formatINR(r.hostel.totalPaid)}</p>
                 <p className="text-sm font-semibold text-hero-muted num">{formatINR(r.hostel.refundable)} in refundable deposits</p>
               </div>
-              {r.hostel.stays.length ? [...r.hostel.stays].reverse().map((s) => <HostelStay key={s.stay} stay={s} />) : <p className="text-muted">No hostel payments yet.</p>}
+              {r.hostel.stays.length ? [...r.hostel.stays].reverse().map((s) => <HostelStay key={s.stay} stay={s} onEdit={r.openHostel} />) : <p className="text-muted">No hostel payments yet.</p>}
             </>
           )}
 
@@ -74,10 +74,10 @@ export default function FeesMobile() {
         </div>
       )}
 
-      <Sheet open={Boolean(r.form)} onClose={r.close} title={r.form?.kind === 'fee' ? 'College fee' : r.form?.kind === 'hostel' ? 'Hostel payment' : 'Scholarship'}>
+      <Sheet open={Boolean(r.form)} onClose={r.close} title={r.form?.kind === 'fee' ? 'College fee' : r.form?.kind === 'hostel' ? (r.form.initial?.id ? 'Edit hostel payment' : 'Hostel payment') : 'Scholarship'}>
         <div className="pt-2">
           {r.form?.kind === 'fee' && <FeeForm key={r.form.initial?.id || 'new'} defaultYear={r.form.year} initial={r.form.initial} onSave={r.saveFee} onCancel={r.close} onDelete={r.deleteFee} />}
-          {r.form?.kind === 'hostel' && <HostelForm stays={r.hostel.stays} onSave={r.saveHostel} onCancel={r.close} />}
+          {r.form?.kind === 'hostel' && <HostelForm key={r.form.initial?.id || r.form.initial?.kind || 'new'} stays={r.hostel.stays} initial={r.form.initial} onSave={r.saveHostel} onCancel={r.close} onDelete={r.deleteHostel} />}
           {r.form?.kind === 'scholarship' && <ScholarshipForm onSave={r.saveScholarship} onCancel={r.close} />}
         </div>
       </Sheet>
