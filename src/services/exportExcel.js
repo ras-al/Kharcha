@@ -15,6 +15,7 @@ const txRow = (t) => ({
   Note: t.note || '',
   Source: t.source || '',
   Reimbursement: t.reimbursement && t.reimbursement !== 'none' ? t.reimbursement : '',
+  'Debt taken on': t.debtDate ? format(t.debtDate, 'yyyy-MM-dd') : '',
 });
 
 function monthlyRows(transactions) {

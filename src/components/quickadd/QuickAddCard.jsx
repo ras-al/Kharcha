@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
+import SettledDebtNote from '../debts/SettledDebtNote';
 import { useTransactionForm } from '../../hooks/useTransactionForm';
 import { CategoryPicker, DateNoteFields, DebtDirectionToggle, PersonField, SourcePicker, TypeToggle } from './FormParts';
 
@@ -41,6 +42,7 @@ export default function QuickAddCard({ editing = null, preset = null, onDone, id
         <TypeToggle value={values.type} onChange={(t) => set('type', t)} allowDebt={!editing} />
         {!bare && <span className="eyebrow">Press N anywhere to add</span>}
       </div>
+      {editing?.origin === 'debt' && <div className="mb-5"><SettledDebtNote tx={editing} /></div>}
 
       <label htmlFor={`${idPrefix}-amount`} className="field-label">{amountLabel}</label>
       <div className={`flex items-center rounded-control bg-sunk border-2 px-5 ${errors.amount ? 'border-expense' : 'border-transparent focus-within:border-ink'}`}>

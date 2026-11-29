@@ -23,6 +23,7 @@ export function fromDoc(snap) {
     id: snap.id,
     ...d,
     date: d.date.toDate(),
+    debtDate: d.debtDate?.toDate?.() ?? null,
     createdAt: d.createdAt?.toDate?.() ?? null,
     updatedAt: d.updatedAt?.toDate?.() ?? null,
     pending: snap.metadata.hasPendingWrites,
@@ -43,6 +44,9 @@ export function toDoc(tx) {
   };
   if (isIncome) out.source = tx.source || 'other';
   if (!isIncome && tx.category === 'Workshop/Events') out.reimbursement = tx.reimbursement || 'none';
+  // Expenses created by settling a debt keep when the debt was taken.
+  if (tx.debtDate instanceof Date) out.debtDate = Timestamp.fromDate(startOfDay(tx.debtDate));
+  if (typeof tx.debtId === 'string' && tx.debtId) out.debtId = tx.debtId;
   return out;
 }
 

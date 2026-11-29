@@ -24,7 +24,8 @@ service cloud.firestore {
 
     function validTransaction(d) {
       return d.keys().hasOnly(['date', 'category', 'amount', 'type', 'note', 'tags',
-                               'source', 'reimbursement', 'origin', 'createdAt', 'updatedAt'])
+                               'source', 'reimbursement', 'origin', 'debtDate', 'debtId',
+                               'createdAt', 'updatedAt'])
         && d.date is timestamp
         && positive(d.amount)
         && d.type in ['expense', 'income']
@@ -34,7 +35,9 @@ service cloud.firestore {
         && (!('tags' in d) || (d.tags is list && d.tags.size() <= 20))
         && (!('source' in d) || d.source in ['scholarship', 'other'])
         && (!('reimbursement' in d) || d.reimbursement in ['none', 'pending', 'received'])
-        && (!('origin' in d) || d.origin in ['manual', 'import', 'template', 'debt']);
+        && (!('origin' in d) || d.origin in ['manual', 'import', 'template', 'debt'])
+        && (!('debtDate' in d) || d.debtDate is timestamp)
+        && (!('debtId' in d) || (d.debtId is string && d.debtId.size() <= 120));
     }
 
     function validDebt(d) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDebtExpense, debtDirection, debtExpenseNote, groupDebtsByPerson, summarizeDebts } from '../src/lib/debts';
+import { borrowedLabel, buildDebtExpense, debtDirection, debtExpenseNote, groupDebtsByPerson, summarizeDebts } from '../src/lib/debts';
 import { validateDebt } from '../src/lib/validation';
 
 describe('validateDebt', () => {
@@ -86,5 +86,21 @@ describe('groupDebtsByPerson & summarizeDebts', () => {
       { key: 'harun', name: 'Harun', owed: 10, given: 50, net: 40, count: 2 },
       { key: 'arjun', name: 'Arjun', owed: 25, given: 0, net: -25, count: 1 },
     ]);
+  });
+});
+
+describe('settled debt remembers when it was taken', () => {
+  it('copies the debt date and id onto the expense', () => {
+    const debt = { id: 'd1', direction: 'owed', person: 'Harun', amount: 10, category: 'Food', note: 'Tea', date: new Date(2026, 10, 20, 18, 30) };
+    const tx = buildDebtExpense(debt, new Date(2026, 10, 28));
+    expect(tx.debtId).toBe('d1');
+    expect(tx.debtDate.getDate()).toBe(20);
+    expect(tx.debtDate.getHours()).toBe(0);
+  });
+
+  it('labels the borrowed date, adding the year only when it differs', () => {
+    expect(borrowedLabel(new Date(2026, 10, 20), new Date(2026, 10, 28))).toBe('Borrowed 20 Nov');
+    expect(borrowedLabel(new Date(2025, 11, 30), new Date(2026, 0, 2))).toBe('Borrowed 30 Dec 2025');
+    expect(borrowedLabel(null, new Date())).toBeNull();
   });
 });

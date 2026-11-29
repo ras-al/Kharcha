@@ -1,6 +1,8 @@
 import { PencilSimpleLine, Trash } from '@phosphor-icons/react';
-import { format } from 'date-fns';
+import { differenceInCalendarDays, format } from 'date-fns';
+import { useEffect } from 'react';
 import { useQuickAdd } from '../context/QuickAddContext';
+import { useDebtDate } from '../hooks/useDebtDate';
 import { useTransactionActions } from '../hooks/useTransactionActions';
 import { isLargeExpense, LARGE_MULTIPLIER } from '../lib/stats';
 import { formatINR } from '../lib/format';
@@ -17,9 +19,23 @@ export default function TxDetail({ tx, median, onClose }) {
   const { openEdit } = useQuickAdd();
   const { remove, patch } = useTransactionActions();
   const large = isLargeExpense(tx, median);
+  const debtInfo = useDebtDate(tx);
+  const debtDate = debtInfo?.date || null;
+
+  // Expenses settled before debtDate existed get it saved once they are opened.
+  useEffect(() => {
+    if (tx.origin === 'debt' && !tx.debtDate && debtDate) {
+      patch(tx.id, { debtDate, ...(debtInfo.debt?.id ? { debtId: debtInfo.debt.id } : {}) });
+    }
+  }, [tx.id, tx.origin, tx.debtDate, debtDate, debtInfo, patch]);
+
+  const owedDays = debtDate ? differenceInCalendarDays(tx.date, debtDate) : null;
 
   const rows = [
-    ['Date', format(tx.date, 'EEEE, d MMMM yyyy')],
+    [debtDate ? 'Paid back on' : 'Date', format(tx.date, 'EEEE, d MMMM yyyy')],
+    debtDate ? ['Borrowed on', format(debtDate, 'EEEE, d MMMM yyyy')] : null,
+    debtDate && owedDays > 0 ? ['Owed for', `${owedDays} day${owedDays === 1 ? '' : 's'}`] : null,
+    debtInfo?.debt?.person ? ['Paid to', debtInfo.debt.person] : null,
     ['Type', tx.type === 'income' ? 'Income' : 'Expense'],
     tx.type === 'expense' ? ['Category', tx.category] : ['Source', SOURCE[tx.source] || 'Other'],
     ['Note', tx.note || 'No note'],

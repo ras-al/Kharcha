@@ -1,6 +1,8 @@
 import { Lightning } from '@phosphor-icons/react';
 import { shortLabel } from '../lib/categories';
+import { useDebtDate } from '../hooks/useDebtDate';
 import { dayHeading } from '../lib/dates';
+import { borrowedLabel } from '../lib/debts';
 import { isLargeExpense } from '../lib/stats';
 import CategoryIcon from './CategoryIcon';
 import { TxAmount } from './Money';
@@ -12,9 +14,9 @@ export function txTitle(tx) {
   return tx.type === 'income' ? SOURCE_LABEL[tx.source] || 'Income' : tx.category;
 }
 
-export function txSubtitle(tx) {
+export function txSubtitle(tx, borrowed = null) {
   if (tx.type === 'income') return tx.note ? SOURCE_LABEL[tx.source] || 'Income' : 'Money in';
-  const parts = [tx.note ? shortLabel(tx.category) : null];
+  const parts = [tx.note ? shortLabel(tx.category) : null, borrowed];
   if (tx.reimbursement === 'pending') parts.push('Awaiting reimbursement');
   if (tx.reimbursement === 'received') parts.push('Reimbursed');
   return parts.filter(Boolean).join(' · ') || 'Spent';
@@ -35,6 +37,8 @@ export function LargeBadge({ compact = false }) {
  */
 export default function TxRow({ tx, median = 0, onClick, selected = false, showDate = false, className = '' }) {
   const large = isLargeExpense(tx, median);
+  const debtInfo = useDebtDate(tx);
+  const borrowed = borrowedLabel(debtInfo?.date, tx.date);
   const Tag = onClick ? 'button' : 'div';
   return (
     <Tag
@@ -49,7 +53,9 @@ export default function TxRow({ tx, median = 0, onClick, selected = false, showD
           <span className="font-bold text-[15px] truncate">{txTitle(tx)}</span>
           {large && <LargeBadge compact />}
         </span>
-        <span className="block text-sm text-muted truncate">{showDate ? dayHeading(tx.date) : txSubtitle(tx)}</span>
+        <span className="block text-sm text-muted truncate">
+          {showDate ? [dayHeading(tx.date), borrowed].filter(Boolean).join(' · ') : txSubtitle(tx, borrowed)}
+        </span>
       </span>
       <TxAmount tx={tx} className="text-[15px] shrink-0" />
     </Tag>

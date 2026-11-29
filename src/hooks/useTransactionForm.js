@@ -70,7 +70,14 @@ export function useTransactionForm({ editing = null, preset = null, onDone } = {
       onDone?.();
       return true;
     }
-    const tx = { ...parsed, reimbursement: editing?.reimbursement, tags: editing?.tags, origin: editing?.origin };
+    const tx = {
+      ...parsed,
+      reimbursement: editing?.reimbursement,
+      tags: editing?.tags,
+      origin: editing?.origin,
+      debtDate: editing?.debtDate,
+      debtId: editing?.debtId,
+    };
     if (editing) update(editing.id, tx);
     else add(tx);
     onDone?.();

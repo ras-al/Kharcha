@@ -1,6 +1,7 @@
 import { Backspace } from '@phosphor-icons/react';
 import { useQuickAdd } from '../../context/QuickAddContext';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
+import SettledDebtNote from '../debts/SettledDebtNote';
 import { useTransactionForm } from '../../hooks/useTransactionForm';
 import { formatNumber } from '../../lib/format';
 import { Sheet } from '../Overlay';
@@ -40,6 +41,7 @@ function SheetBody({ editing, preset, onDone }) {
   return (
     <form onSubmit={submit} className="flex flex-col min-h-full w-full min-w-0 gap-4 pt-1" noValidate>
       <TypeToggle value={values.type} onChange={(t) => set('type', t)} allowDebt={!editing} className={`grid w-full ${editing ? 'grid-cols-2' : 'grid-cols-3'}`} />
+      {editing?.origin === 'debt' && <SettledDebtNote tx={editing} />}
 
       <div>
         <p className="eyebrow">{amountLabel}</p>

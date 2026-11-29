@@ -1,4 +1,4 @@
-import { startOfDay } from 'date-fns';
+import { format, startOfDay } from 'date-fns';
 import { round2 } from './format';
 
 /** Normalizes legacy records without `direction` to `'owed'` (money I owe). */
@@ -15,7 +15,11 @@ export function debtExpenseNote(debt) {
   return note || 'Debt settled';
 }
 
-/** Builds the expense payload generated when completing an owed debt on `completedDate`. */
+/**
+ * Builds the expense payload generated when completing an owed debt on
+ * `completedDate`. It remembers when the debt was taken (`debtDate`) and
+ * which debt it settled (`debtId`), so the transaction can show both dates.
+ */
 export function buildDebtExpense(debt, completedDate = new Date()) {
   return {
     type: 'expense',
@@ -24,7 +28,16 @@ export function buildDebtExpense(debt, completedDate = new Date()) {
     date: startOfDay(completedDate),
     note: debtExpenseNote(debt),
     origin: 'debt',
+    ...(debt.date ? { debtDate: startOfDay(debt.date) } : {}),
+    ...(debt.id ? { debtId: debt.id } : {}),
   };
+}
+
+/** "Borrowed 22 Nov" (adds the year when it differs from the repayment date). */
+export function borrowedLabel(debtDate, paidDate) {
+  if (!debtDate) return null;
+  const sameYear = !paidDate || debtDate.getFullYear() === paidDate.getFullYear();
+  return `Borrowed ${format(debtDate, sameYear ? 'd MMM' : 'd MMM yyyy')}`;
 }
 
 /** Groups pending debts by person (case-insensitive) tracking owed, given, and net. */

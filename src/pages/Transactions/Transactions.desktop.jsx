@@ -11,12 +11,14 @@ import { EmptyState, ErrorState, Skeleton } from '../../components/States';
 import TxDetail from '../../components/TxDetail';
 import { LargeBadge, txTitle } from '../../components/TxRow';
 import { usePeriod } from '../../context/PeriodContext';
+import { useDebtDate } from '../../hooks/useDebtDate';
 import { useStats } from '../../hooks/useStats';
 import { useTransactionActions } from '../../hooks/useTransactionActions';
 import { useTransactionFilters } from '../../hooks/useTransactionFilters';
 import { useTransactions } from '../../hooks/useTransactions';
 import { CATEGORY_IDS } from '../../lib/categories';
 import { fromInputDate, toInputDate } from '../../lib/dates';
+import { borrowedLabel } from '../../lib/debts';
 import { formatINR } from '../../lib/format';
 import { isLargeExpense, summarize } from '../../lib/stats';
 import { validateTransaction } from '../../lib/validation';
@@ -207,7 +209,10 @@ export default function TransactionsDesktop() {
                 <EditableCell tx={t} field="title" editing={editing} setEditing={setEditing} onSave={saveInline}>
                   <span className="flex items-center gap-3">
                     <CategoryIcon id={t.category} size={34} />
-                    <span className="font-bold truncate max-w-[340px]">{txTitle(t)}</span>
+                    <span className="min-w-0">
+                      <span className="block font-bold truncate max-w-[340px]">{txTitle(t)}</span>
+                      <BorrowedNote tx={t} />
+                    </span>
                     {isLargeExpense(t, median) && <LargeBadge />}
                   </span>
                 </EditableCell>
@@ -296,4 +301,11 @@ function EditableCell({ tx, field, editing, setEditing, onSave, align, children 
       )}
     </td>
   );
+}
+
+/** "Borrowed 22 Nov" under an expense that settled a debt. */
+function BorrowedNote({ tx }) {
+  const info = useDebtDate(tx);
+  const label = borrowedLabel(info?.date, tx.date);
+  return label ? <span className="block text-xs text-muted font-semibold">{label}</span> : null;
 }
